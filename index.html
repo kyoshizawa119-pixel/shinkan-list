@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e4d3b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="新刊リスト">
+<title>新刊リスト</title>
+<style>
+  :root{
+    --bg:#faf5ea;
+    --surface:#fffdf7;
+    --ink:#2b2b26;
+    --muted:#7a7263;
+    --green:#1e4d3b;
+    --green-soft:#e9f0e6;
+    --line:#e0d7c3;
+    --gold:#b8860b;
+    --gold-bg:#c99612;
+    --accent:#a4442e;
+    --shadow:0 1px 3px rgba(60,50,20,.12);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",YuGothic,"Noto Sans JP",sans-serif;
+    font-size:15px;
+    line-height:1.55;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:0 12px 48px;}
+
+  header{padding:20px 4px 10px;}
+  header h1{
+    font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho",YuMincho,"Noto Serif JP",serif;
+    font-size:28px;font-weight:700;color:var(--green);
+    margin:0 0 4px;letter-spacing:.06em;
+  }
+  .updated{color:var(--muted);font-size:12.5px;margin:0 0 2px;}
+  .target{color:var(--muted);font-size:13px;margin:0;}
+
+  /* main tabs */
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 10px;}
+  .tabs button{
+    appearance:none;border:1px solid var(--green);background:transparent;color:var(--green);
+    border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer;font-family:inherit;
+  }
+  .tabs button.active{background:var(--green);color:#fff;}
+  .tabs button .cnt{font-size:12px;opacity:.85;}
+
+  /* format tabs */
+  .ftabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px;}
+  .ftabs button{
+    appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+    border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;font-family:inherit;
+  }
+  .ftabs button.active{background:var(--green-soft);border-color:var(--green);color:var(--green);font-weight:600;}
+
+  /* sections */
+  .section{margin-top:26px;}
+  .section-head{
+    font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho",YuMincho,"Noto Serif JP",serif;
+    font-size:21px;color:var(--green);font-weight:700;
+    border-bottom:2px solid var(--green);
+    padding-bottom:4px;margin:0 0 4px;
+    display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
+  }
+  .section-head .meta{font-size:12.5px;color:var(--muted);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif;font-weight:400;}
+  .group-head{
+    font-family:"Hiragino Mincho ProN","Hiragino Mincho Pro","Yu Mincho",YuMincho,serif;
+    font-size:16.5px;color:var(--ink);font-weight:700;
+    margin:16px 0 8px;display:flex;gap:8px;align-items:baseline;
+  }
+  .group-head .cnt{font-size:12.5px;color:var(--muted);font-weight:400;}
+
+  /* cards */
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;}
+  @media (min-width:560px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+  @media (min-width:860px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-width:0;}
+  .cover{position:relative;width:100%;aspect-ratio:5/7;background:var(--green-soft);border-radius:4px;overflow:hidden;cursor:pointer;flex:none;}
+  .cover img{width:100%;height:100%;object-fit:cover;display:block;}
+  .cover-ph{
+    position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;
+    padding:10px;text-align:center;color:var(--green);gap:6px;
+  }
+  .cover-ph .t{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:14px;font-weight:700;line-height:1.4;overflow-wrap:anywhere;}
+  .cover-ph .a{font-size:12px;color:var(--muted);overflow-wrap:anywhere;}
+  .badges{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 5px;}
+  .badge{font-size:11.5px;padding:2px 8px;border-radius:4px;background:#3c3a33;color:#fff;white-space:nowrap;}
+  .badge.edu{background:var(--green);}
+  .badge.rec{background:var(--gold-bg);color:#fff;font-weight:700;}
+  .date{font-size:12.5px;color:var(--accent);font-weight:600;white-space:nowrap;}
+  .title{font-size:14.5px;font-weight:700;line-height:1.4;margin:2px 0 3px;overflow-wrap:anywhere;}
+  .author{font-size:13px;color:var(--ink);overflow-wrap:anywhere;}
+  .pub{font-size:12px;color:var(--muted);overflow-wrap:anywhere;}
+  .label{font-size:11.5px;color:var(--muted);}
+  .price{font-size:14px;font-weight:700;margin-top:4px;}
+  .price span{font-size:11.5px;color:var(--muted);font-weight:400;}
+  .links{display:flex;gap:12px;margin-top:6px;font-size:12.5px;flex-wrap:wrap;}
+  .links a{color:var(--green);text-decoration:underline;}
+  .card-actions{display:flex;gap:8px;margin-top:auto;padding-top:10px;align-items:stretch;}
+  .wish-btn{flex:1;min-width:0;}
+  .wish-btn button{
+    width:100%;appearance:none;border:1px solid var(--green);background:#fff;color:var(--green);
+    border-radius:999px;padding:8px 0;font-size:13.5px;cursor:pointer;font-family:inherit;
+  }
+  .wish-btn button.on{background:var(--green);color:#fff;}
+  .hide-btn{
+    appearance:none;border:1px solid var(--line);background:transparent;color:var(--muted);
+    border-radius:999px;padding:8px 12px;font-size:12.5px;cursor:pointer;font-family:inherit;white-space:nowrap;
+  }
+  .ex-choice{
+    display:block;width:100%;appearance:none;border:1px solid var(--green);background:#fff;color:var(--green);
+    border-radius:10px;padding:11px 12px;font-size:14.5px;cursor:pointer;font-family:inherit;margin-top:10px;text-align:left;
+  }
+  .ex-choice:disabled{border-color:var(--line);color:var(--muted);cursor:default;}
+  .unexclude-list{margin:6px 0 0;padding:0;list-style:none;}
+  .unexclude-list li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:14px;}
+  .unexclude-list li .grow{flex:1;min-width:0;overflow-wrap:anywhere;}
+  .unexclude-list button{appearance:none;border:1px solid var(--green);background:#fff;color:var(--green);border-radius:999px;padding:4px 12px;font-size:12.5px;cursor:pointer;font-family:inherit;white-space:nowrap;}
+  .subhead{font-size:14px;font-weight:700;color:var(--ink);margin:16px 0 4px;}
+
+  .empty{color:var(--muted);padding:22px 6px;font-size:14px;}
+  .notice{background:#fdf3d8;border:1px solid #e5cf8f;border-radius:8px;padding:10px 12px;font-size:13px;margin:14px 0;}
+  .error{background:#fbe9e4;border:1px solid #dfa08e;border-radius:8px;padding:12px;font-size:14px;margin:14px 0;}
+
+  /* settings */
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 14px;margin-top:16px;box-shadow:var(--shadow);}
+  .panel h2{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;color:var(--green);font-size:18px;margin:0 0 6px;}
+  .panel p.desc{color:var(--muted);font-size:13px;margin:0 0 12px;}
+  .row{display:flex;gap:8px;}
+  .row input[type="text"]{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:15px;font-family:inherit;background:#fff;}
+  .row button,.bulk button{
+    appearance:none;border:1px solid var(--green);background:var(--green);color:#fff;border-radius:8px;
+    padding:9px 14px;font-size:14px;cursor:pointer;font-family:inherit;white-space:nowrap;
+  }
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px;}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:var(--green-soft);border:1px solid var(--green);color:var(--green);border-radius:999px;padding:4px 6px 4px 12px;font-size:13.5px;}
+  .chip button{appearance:none;border:none;background:transparent;color:var(--green);font-size:16px;line-height:1;cursor:pointer;padding:2px 4px;}
+  .bulk{margin-top:14px;}
+  .bulk textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:14px;font-family:inherit;min-height:88px;background:#fff;}
+  .bulk button{margin-top:8px;background:#fff;color:var(--green);}
+  .themes{display:grid;grid-template-columns:1fr;gap:8px;margin-top:4px;}
+  @media (min-width:560px){.themes{grid-template-columns:1fr 1fr;}}
+  .themes label{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:14px;cursor:pointer;}
+  .themes input{width:18px;height:18px;accent-color:var(--green);flex:none;}
+  .saved-note{font-size:12.5px;color:var(--muted);margin-top:10px;}
+
+  /* modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(30,30,20,.55);display:none;z-index:50;padding:18px 12px;overflow-y:auto;}
+  .modal-bg.open{display:block;}
+  .modal{background:var(--surface);border-radius:12px;max-width:560px;margin:4vh auto;padding:20px 18px;box-shadow:0 8px 30px rgba(0,0,0,.25);}
+  .modal h3{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:19px;margin:0 0 4px;line-height:1.4;}
+  .modal .m-author{font-size:14px;margin:0 0 2px;}
+  .modal .m-pub{font-size:12.5px;color:var(--muted);margin:0 0 12px;}
+  .modal .m-syn{font-size:14.5px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;}
+  .modal .m-none{font-size:14px;color:var(--muted);}
+  .modal .m-links{display:flex;gap:14px;margin-top:16px;font-size:13.5px;flex-wrap:wrap;}
+  .modal .m-links a{color:var(--green);}
+  .modal .close-btn{margin-top:18px;width:100%;appearance:none;border:1px solid var(--green);background:var(--green);color:#fff;border-radius:999px;padding:10px 0;font-size:14.5px;cursor:pointer;font-family:inherit;}
+  footer{margin-top:40px;color:var(--muted);font-size:12px;text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>新刊リスト</h1>
+    <p class="updated" id="updatedAt">読み込み中…</p>
+    <p class="target">対象：小説＋教育書＋新書（単行本・文庫本・新書）</p>
+  </header>
+
+  <nav class="tabs" id="mainTabs">
+    <button type="button" data-view="shelf" class="active">新刊リスト</button>
+    <button type="button" data-view="rec">おすすめ <span class="cnt" id="recCount"></span></button>
+    <button type="button" data-view="wish">読みたい本 <span class="cnt" id="wishCount"></span></button>
+    <button type="button" data-view="settings">設定</button>
+  </nav>
+
+  <div class="ftabs" id="formatTabs">
+    <button type="button" data-format="all" class="active">すべて</button>
+    <button type="button" data-format="tankobon">単行本</button>
+    <button type="button" data-format="bunko">文庫本</button>
+    <button type="button" data-format="shinsho">新書</button>
+  </div>
+
+  <main id="app">
+    <div class="empty">新刊データを読み込んでいます…</div>
+  </main>
+
+  <footer>表紙画像：OpenBD／書誌情報：版元ドットコム・楽天ブックス</footer>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3 id="mTitle"></h3>
+    <p class="m-author" id="mAuthor"></p>
+    <p class="m-pub" id="mPub"></p>
+    <div id="mBody"></div>
+    <div class="m-links" id="mLinks"></div>
+    <button type="button" class="close-btn" id="mClose">閉じる</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="exBg">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3>この本を表示しない</h3>
+    <p class="m-author" id="exTitle"></p>
+    <p class="m-pub">どこまで表示しないようにしますか？選んだ瞬間に、棚とおすすめから消えます（読みたい本に登録済みの本は残ります）。設定タブからいつでも戻せます。</p>
+    <button type="button" class="ex-choice" data-choice="book">この本だけ</button>
+    <button type="button" class="ex-choice" data-choice="author" id="exAuthorBtn">この作家の本</button>
+    <button type="button" class="ex-choice" data-choice="label" id="exLabelBtn">このレーベル／シリーズの本</button>
+    <button type="button" class="close-btn" id="exCancel">キャンセル</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= 純粋ロジック（テスト可能） ================= */
+
+// 興味テーマとキーワード表
+var THEMES = [
+{ key:'school', label:'学校経営', keywords:['学校経営','校長','教頭','学校マネジメント','学校組織','学年主任','教務主任','スクールリーダー']},
+{ key:'leadership', label:'リーダーシップ／組織・マネジメント', keywords:['リーダーシップ','マネジメント','組織論','組織開発','組織改革','組織づくり','リーダー','部下','マネジャー','エンパワメント']},
+{ key:'team', label:'心理的安全性・チーム', keywords:['心理的安全性','チームビルディング','チームワーク','フィードバック','コーチング','対話','1on1','エンゲージメント']},
+{ key:'philosophy', label:'哲学・思想', keywords:['哲学','思想','倫理','プラトン','アリストテレス','カント','ニーチェ','ハイデガー','フーコー','ソクラテス']},
+{ key:'history', label:'歴史', keywords:['歴史','戦国','幕末','江戸時代','明治維新','昭和史','太平洋戦争','文明','王朝']},
+{ key:'mystery', label:'ミステリー', keywords:['ミステリー','推理','探偵','サスペンス','殺人事件','謎解き','犯人','密室']},
+{ key:'fantasy', label:'ファンタジー', keywords:['ファンタジー','魔法','異世界','精霊','竜','冒険','剣と魔法']},
+{ key:'family', label:'子育て・家族', keywords:['子育て','育児','子ども','家族','親子','思春期','不登校','発達障害']}
+];
+
+// 著者名の正規化：空白除去、括弧書き除去、役割語（著・編・監修など）除去
+function normalizeAuthorName(s){
+if(!s) return '';
+var t = String(s);
+t = t.replace(/\[[^\]]*\]/g, ''); // [著] などの括弧書き
+t = t.replace(/［[^］]*］/g, '');
+t = t.replace(/【[^】]*】/g, '');
+t = t.replace(/[\s　]+/g, ''); // 空白（半角・全角）
+t = t.replace(/[・･]$/g, '');
+var prev;
+do { // 末尾の役割語を繰り返し除去
+prev = t;
+t = t.replace(/(著・文・その他|文・その他|著|編著|編集|編|監修|翻訳|訳|原作|画|イラスト)$/g, '');
+} while(t!== prev);
+return t;
+}
+
+// 書誌の著者文字列を正規化済みの名前配列にする（共著・翻訳者などは区切る）
+function authorNamesOf(authorStr){
+if(!authorStr) return [];
+var parts = String(authorStr).split(/[／\/、，,]/);
+var out = [];
+parts.forEach(function(p){
+var n = normalizeAuthorName(p);
+if(n && out.indexOf(n) === -1) out.push(n);
+});
+return out;
+}
+
+// 登録作家リストとの一致
+function authorMatches(book, favAuthors){
+if(!favAuthors ||!favAuthors.length) return false;
+var favs = favAuthors.map(normalizeAuthorName).filter(Boolean);
+if(!favs.length) return false;
+var names = authorNamesOf(book && book.author);
+return names.some(function(n){ return favs.indexOf(n)!== -1;});
+}
+
+// テーマ一致（タイトル＋あらすじにキーワード照合）
+function themeMatches(book, themeKeys){
+if(!themeKeys ||!themeKeys.length) return false;
+var hay = ((book && book.title) || '') + '\n' + ((book && book.synopsis) || '');
+return THEMES.some(function(th){
+if(themeKeys.indexOf(th.key) === -1) return false;
+return th.keywords.some(function(kw){ return hay.indexOf(kw)!== -1;});
+});
+}
+
+// おすすめ判定（端末側）
+function isRecommended(book, settings){
+if(!book ||!settings) return false;
+return authorMatches(book, settings.authors || []) || themeMatches(book, settings.themes || []);
+}
+
+// カテゴリ単位の除外プリセット（端末側の簡易判定：レーベル一致＋キーワード照合）
+// titleOnly が true のプリセットは、キーワード照合をタイトルとレーベルだけに限る（あらすじの惹句で誤判定しないため）
+var EXCLUDE_PRESETS = [
+{ key:'harlequin', label:'ハーレクイン系', labels:['ハーレクイン文庫','ハーレクイン・ロマンス','ハーレクインコミックス'], keywords:['ハーレクイン','Harlequin','HARLEQUIN'], titleOnly:false },
+{ key:'erotic', label:'官能小説', labels:['フランス書院文庫','二見文庫','マドンナメイト文庫','グリーンドア文庫','コスモ文庫'], keywords:['官能','人妻','寝取り','愛欲','情欲','肉欲','淫ら','淫欲'], titleOnly:false },
+{ key:'children', label:'子供向け', labels:['ポプラキミノベル','角川つばさ文庫','集英社みらい文庫','講談社青い鳥文庫','小学館ジュニア文庫','岩波少年文庫','フォア文庫','ポプラポケット文庫'], keywords:[], titleOnly:false },
+{ key:'horror', label:'ホラー', labels:['竹書房怪談文庫','角川ホラー文庫','ハルキ・ホラー文庫','幽ブックス','竹書房ホラー文庫'], keywords:['怪談','ホラー'], titleOnly:true }
+];
+// プリセットの初期値（true＝表示しない）：ハーレクイン系・官能・子供向けは表示しない、ホラーは表示する
+var DEFAULT_PRESETS = { harlequin:true, erotic:true, children:true, horror:false };
+
+function presetMatches(book, def){
+if(!book) return false;
+if(book.label && def.labels.indexOf(book.label) !== -1) return true;
+if(!def.keywords.length) return false;
+var hay = def.titleOnly
+? ((book.title || '') + '\n' + (book.label || ''))
+: ((book.title || '') + '\n' + (book.label || '') + '\n' + (book.publisher || '') + '\n' + (book.synopsis || ''));
+return def.keywords.some(function(kw){ return hay.indexOf(kw) !== -1; });
+}
+
+// 除外判定：おすすめ判定より優先される。読みたい本には適用しない（呼び出し側で制御）。
+function isExcluded(book, settings){
+if(!book || !settings) return false;
+var ex = settings.exclude || {};
+if(ex.isbns && ex.isbns[book.isbn]) return true;
+if(ex.authors && ex.authors.length && authorMatches(book, ex.authors)) return true;
+if(ex.labels && ex.labels.length && book.label && ex.labels.indexOf(book.label) !== -1) return true;
+var presets = settings.presets || {};
+for(var i=0;i<EXCLUDE_PRESETS.length;i++){
+var def = EXCLUDE_PRESETS[i];
+if(presets[def.key] && presetMatches(book, def)) return true;
+}
+return false;
+}
+
+// 主な作家名（正規化済み）。「この作家の本」を除外するときの単位。
+function primaryAuthorName(book){
+var names = authorNamesOf(book && book.author);
+return names.length ? names[0] : '';
+}
+
+// 発売日と today の関係（ISO日付は文字列比較でよい）
+function sectionKeyOf(releaseDate, today){
+if(releaseDate === today) return 'today';
+return releaseDate < today? 'past': 'future';
+}
+
+var GROUP_ORDER = [
+{ key:'novel', label:'小説'},
+{ key:'education', label:'教育'},
+{ key:'shinsho', label:'新書'}
+];
+
+// 日付表示（例：11月24日）
+function fmtDateJP(iso){
+if(!iso) return '';
+var p = iso.split('-');
+return Number(p[1]) + '月' + Number(p[2]) + '日';
+}
+// 期間表示（例：11月24日〜27日／11月29日〜12月10日）
+function fmtRangeJP(minIso, maxIso){
+if(!minIso) return '';
+if(minIso === maxIso) return fmtDateJP(minIso);
+var a = minIso.split('-'), b = maxIso.split('-');
+if(a[1] === b[1]) return Number(a[1]) + '月' + Number(a[2]) + '日〜' + Number(b[2]) + '日';
+return fmtDateJP(minIso) + '〜' + fmtDateJP(maxIso);
+}
+
+// 棚の構築：rec-only は通常の棚に出さない。形式フィルタ適用。
+// 戻り値：[{key,label,range,count,groups:[{key,label,books}],showGroupHeads}]
+function buildShelf(books, today, formatFilter, settings){
+var defs = [
+{ key:'today', label:'今日発売'},
+{ key:'past', label:'最近発売された本'},
+{ key:'future', label:'これから発売される本'}
+];
+return defs.map(function(def){
+var inSec = (books || []).filter(function(b){
+if(!b || b.shelfGroup === 'rec-only') return false;
+if(settings && isExcluded(b, settings)) return false;
+if(formatFilter && formatFilter!== 'all' && b.format!== formatFilter) return false;
+return sectionKeyOf(b.releaseDate, today) === def.key;
+});
+if(def.key === 'past') inSec.sort(function(x,y){ return x.releaseDate < y.releaseDate? 1: -1;});
+if(def.key === 'future') inSec.sort(function(x,y){ return x.releaseDate < y.releaseDate? -1: 1;});
+var groups = GROUP_ORDER.map(function(g){
+return { key:g.key, label:g.label, books: inSec.filter(function(b){ return b.shelfGroup === g.key;})};
+}).filter(function(g){ return g.books.length > 0;});
+var dates = inSec.map(function(b){ return b.releaseDate;}).sort();
+return {
+key: def.key, label: def.label,
+range: dates.length? fmtRangeJP(dates[0], dates[dates.length-1]): '',
+count: inSec.length, groups: groups,
+showGroupHeads: groups.length > 1
+};
+}).filter(function(sec){ return sec.count > 0;});
+}
+
+// おすすめ一覧：セクション分けせず発売日の新しい順。除外はおすすめより優先。
+function buildRecommended(books, settings){
+return (books || []).filter(function(b){ return isRecommended(b, settings) && !isExcluded(b, settings);})
+.sort(function(x,y){ return x.releaseDate < y.releaseDate? 1: (x.releaseDate > y.releaseDate? -1: 0);});
+}
+
+// 読みたい本トグル（純粋関数版：wishlist は isbn -> スナップショット のオブジェクト）
+function toggleWishMap(wishlist, book){
+var next = {};
+Object.keys(wishlist || {}).forEach(function(k){ next[k] = wishlist[k];});
+if(!book ||!book.isbn) return next;
+if(next[book.isbn]) delete next[book.isbn];
+else next[book.isbn] = {
+isbn: book.isbn, title: book.title, author: book.author, publisher: book.publisher,
+price: book.price, releaseDate: book.releaseDate, format: book.format, label: book.label || null,
+isEducation:!!book.isEducation, shelfGroup: book.shelfGroup, synopsis: book.synopsis || null,
+hanmotoUrl: book.hanmotoUrl, rakutenUrl: book.rakutenUrl
+};
+return next;
+}
+
+var Core = {
+THEMES: THEMES, normalizeAuthorName: normalizeAuthorName, authorNamesOf: authorNamesOf,
+authorMatches: authorMatches, themeMatches: themeMatches, isRecommended: isRecommended,
+sectionKeyOf: sectionKeyOf, buildShelf: buildShelf, buildRecommended: buildRecommended,
+toggleWishMap: toggleWishMap, fmtDateJP: fmtDateJP, fmtRangeJP: fmtRangeJP,
+EXCLUDE_PRESETS: EXCLUDE_PRESETS, DEFAULT_PRESETS: DEFAULT_PRESETS,
+isExcluded: isExcluded, presetMatches: presetMatches, primaryAuthorName: primaryAuthorName
+};
+if (typeof module!== 'undefined' && module.exports) { module.exports = Core;}
+
+/* ================= ブラウザ側 ================= */
+if (typeof document!== 'undefined') {
+(function(){
+var LS_SETTINGS = 'shinkan.settings.v1';
+var LS_WISH = 'shinkan.wishlist.v1';
+
+function loadJSON(key, fallback){
+try { var v = localStorage.getItem(key); return v? JSON.parse(v): fallback;}
+catch(e){ return fallback;}
+}
+function saveJSON(key, val){
+try { localStorage.setItem(key, JSON.stringify(val));} catch(e){}
+}
+
+var settings = loadJSON(LS_SETTINGS, { authors: [], themes: []});
+if(!Array.isArray(settings.authors)) settings.authors = [];
+if(!Array.isArray(settings.themes)) settings.themes = [];
+if(!settings.exclude || typeof settings.exclude!== 'object') settings.exclude = {};
+if(!settings.exclude.isbns || typeof settings.exclude.isbns!== 'object') settings.exclude.isbns = {};
+if(!Array.isArray(settings.exclude.authors)) settings.exclude.authors = [];
+if(!Array.isArray(settings.exclude.labels)) settings.exclude.labels = [];
+var mergedPresets = {};
+Object.keys(DEFAULT_PRESETS).forEach(function(k){ mergedPresets[k] = DEFAULT_PRESETS[k];});
+if(settings.presets && typeof settings.presets === 'object'){
+Object.keys(settings.presets).forEach(function(k){ mergedPresets[k] = !!settings.presets[k];});
+}
+settings.presets = mergedPresets;
+var wishlist = loadJSON(LS_WISH, {});
+var DATA = null;
+var view = 'shelf';
+var formatFilter = 'all';
+
+function esc(s){
+return String(s == null? '': s)
+.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+.replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function fmtPrice(n){
+if(n == null || isNaN(n)) return '';
+return Number(n).toLocaleString('ja-JP') + ' 円';
+}
+var WEEK = ['日','月','火','水','木','金','土'];
+function fmtRelease(iso){
+if(!iso) return '';
+var d = new Date(iso + 'T00:00:00+09:00');
+return fmtDateJP(iso) + '（' + WEEK[d.getDay()] + '）発売';
+}
+var FORMAT_BADGE = { tankobon:'単行本', bunko:'文庫', shinsho:'新書'};
+
+function findBook(isbn){
+if(!DATA) return wishlist[isbn] || null;
+for(var i=0;i<DATA.books.length;i++) if(DATA.books[i].isbn === isbn) return DATA.books[i];
+return wishlist[isbn] || null;
+}
+
+function cardHtml(book){
+var rec = isRecommended(book, settings);
+var wished =!!wishlist[book.isbn];
+var h = '';
+h += '<article class="card">';
+h += '<div class="cover" data-action="synopsis" data-isbn="' + esc(book.isbn) + '" role="button" aria-label="あらすじを見る">';
+h += '<img src="https://cover.openbd.jp/' + encodeURIComponent(book.isbn) + '.jpg" alt="" loading="lazy" onerror="window.__coverError(this)">';
+h += '<div class="cover-ph" hidden><div class="t">' + esc(book.title) + '</div><div class="a">' + esc(book.author || '') + '</div></div>';
+h += '</div>';
+h += '<div class="badges">';
+h += '<span class="badge">' + esc(FORMAT_BADGE[book.format] || '') + '</span>';
+if(book.isEducation) h += '<span class="badge edu">教育</span>';
+if(rec) h += '<span class="badge rec">★ おすすめ</span>';
+h += '<span class="date">' + esc(fmtRelease(book.releaseDate)) + '</span>';
+h += '</div>';
+h += '<div class="title">' + esc(book.title) + '</div>';
+h += '<div class="author">' + esc(book.author || '') + '</div>';
+h += '<div class="pub">' + esc(book.publisher || '') + '</div>';
+if(book.label) h += '<div class="label">' + esc(book.label) + '</div>';
+h += '<div class="price">' + esc(fmtPrice(book.price)) + ' <span>（税込）</span></div>';
+h += '<div class="links">';
+if(book.hanmotoUrl) h += '<a href="' + esc(book.hanmotoUrl) + '" target="_blank" rel="noopener">版元ドットコム</a>';
+if(book.rakutenUrl) h += '<a href="' + esc(book.rakutenUrl) + '" target="_blank" rel="noopener">楽天ブックス</a>';
+h += '</div>';
+h += '<div class="card-actions"><div class="wish-btn"><button type="button" data-action="wish" data-isbn="' + esc(book.isbn) + '" class="' + (wished? 'on': '') + '">' + (wished? '読みたい本に登録済み': '読みたい') + '</button></div>';
+h += '<button type="button" class="hide-btn" data-action="hide" data-isbn="' + esc(book.isbn) + '">不要</button></div>';
+h += '</article>';
+return h;
+}
+window.__coverError = function(img){
+img.style.display = 'none';
+var ph = img.parentNode.querySelector('.cover-ph');
+if(ph) ph.hidden = false;
+};
+
+function renderShelf(app){
+var sections = buildShelf(DATA.books, DATA.today, formatFilter, settings);
+if(!sections.length){ app.innerHTML = '<div class="empty">表示できる本がありません。</div>'; return;}
+var h = '';
+sections.forEach(function(sec){
+h += '<section class="section"><h2 class="section-head">' + esc(sec.label) +
+'<span class="meta">' + esc(sec.count) + '冊' + (sec.range? '　' + esc(sec.range): '') + '</span></h2>';
+sec.groups.forEach(function(g){
+if(sec.showGroupHeads) h += '<h3 class="group-head">' + esc(g.label) + '<span class="cnt">' + esc(g.books.length) + '冊</span></h3>';
+h += '<div class="grid">' + g.books.map(cardHtml).join('') + '</div>';
+});
+h += '</section>';
+});
+app.innerHTML = h;
+}
+
+function renderRec(app){
+var list = buildRecommended(DATA.books, settings);
+var h = '<section class="section"><h2 class="section-head">吉澤先生へのおすすめ<span class="meta">' + list.length + '冊</span></h2>';
+if(!settings.authors.length &&!settings.themes.length){
+h += '<div class="notice">まだ「好きな作家」や「興味テーマ」が登録されていません。「設定」タブから登録すると、あなたの好みに合う新刊がここに集まります。</div>';
+}
+if(!list.length){
+h += '<div class="empty">今のところ、登録内容に合う新刊はありません。</div>';
+} else {
+h += '<div class="grid">' + list.map(cardHtml).join('') + '</div>';
+}
+h += '</section>';
+app.innerHTML = h;
+}
+
+function renderWish(app){
+var list = Object.keys(wishlist).map(function(k){ return wishlist[k];})
+.sort(function(x,y){ return x.releaseDate < y.releaseDate? 1: -1;});
+var h = '<section class="section"><h2 class="section-head">読みたい本<span class="meta">' + list.length + '冊</span></h2>';
+if(!list.length) h += '<div class="empty">まだ登録がありません。各カードの「読みたい」ボタンで登録できます。発売が過ぎても、ここには残り続けます。</div>';
+else h += '<div class="grid">' + list.map(cardHtml).join('') + '</div>';
+h += '</section>';
+app.innerHTML = h;
+}
+
+function renderSettings(app){
+var h = '';
+h += '<div class="panel"><h2>好きな作家リスト</h2>';
+h += '<p class="desc">登録した作家の新刊には「おすすめ」バッジが付き、「おすすめ」タブに集まります。</p>';
+h += '<div class="row"><input type="text" id="authorInput" placeholder="作家名を入力（例：伊坂幸太郎）"><button type="button" id="authorAdd">追加</button></div>';
+h += '<div class="chips" id="authorChips">';
+if(!settings.authors.length) h += '<span style="color:var(--muted);font-size:13px;">まだ登録がありません。</span>';
+settings.authors.forEach(function(a){
+h += '<span class="chip">' + esc(a) + '<button type="button" data-action="author-del" data-name="' + esc(a) + '" aria-label="削除">×</button></span>';
+});
+h += '</div>';
+h += '<div class="bulk"><p class="desc" style="margin-bottom:6px;">まとめて登録（1行に1人ずつ貼り付け）</p>';
+h += '<textarea id="authorBulk" placeholder="伊坂幸太郎&#10;内田樹&#10;町田そのこ"></textarea>';
+h += '<button type="button" id="authorBulkAdd">まとめて追加</button></div>';
+h += '</div>';
+
+h += '<div class="panel"><h2>興味テーマ</h2>';
+h += '<p class="desc">チェックしたテーマに合う新刊（タイトル・あらすじで判定）も「おすすめ」に入ります。</p>';
+h += '<div class="themes">';
+THEMES.forEach(function(th){
+var on = settings.themes.indexOf(th.key)!== -1;
+h += '<label><input type="checkbox" data-action="theme" value="' + esc(th.key) + '"' + (on? ' checked': '') + '>' + esc(th.label) + '</label>';
+});
+h += '</div>';
+h += '<p class="saved-note">設定はこの端末に自動で保存され、保存した瞬間におすすめへ反映されます。</p>';
+h += '</div>';
+
+h += '<div class="panel"><h2>表示しない条件</h2>';
+h += '<p class="desc">各カードの「不要」ボタンで登録した除外と、カテゴリ単位の切り替えです。除外はおすすめより優先されます。読みたい本に登録済みの本は、除外しても読みたい本に残ります。</p>';
+h += '<div class="subhead">カテゴリ単位（表示しない）</div>';
+h += '<div class="themes">';
+EXCLUDE_PRESETS.forEach(function(def){
+var on = !!settings.presets[def.key];
+h += '<label><input type="checkbox" data-action="preset" value="' + esc(def.key) + '"' + (on? ' checked': '') + '>' + esc(def.label) + 'を表示しない</label>';
+});
+h += '</div>';
+
+var exBooks = Object.keys(settings.exclude.isbns);
+h += '<div class="subhead">除外中の本（' + exBooks.length + '冊）</div>';
+if(!exBooks.length) h += '<p class="desc" style="margin:0;">ありません。</p>';
+else {
+h += '<ul class="unexclude-list">';
+exBooks.forEach(function(isbn){
+h += '<li><span class="grow">' + esc(settings.exclude.isbns[isbn]) + '</span><button type="button" data-action="unexclude-book" data-isbn="' + esc(isbn) + '">解除</button></li>';
+});
+h += '</ul>';
+}
+h += '<div class="subhead">除外中の作家（' + settings.exclude.authors.length + '人）</div>';
+if(!settings.exclude.authors.length) h += '<p class="desc" style="margin:0;">ありません。</p>';
+else {
+h += '<ul class="unexclude-list">';
+settings.exclude.authors.forEach(function(a){
+h += '<li><span class="grow">' + esc(a) + '</span><button type="button" data-action="unexclude-author" data-name="' + esc(a) + '">解除</button></li>';
+});
+h += '</ul>';
+}
+h += '<div class="subhead">除外中のレーベル／シリーズ（' + settings.exclude.labels.length + '件）</div>';
+if(!settings.exclude.labels.length) h += '<p class="desc" style="margin:0;">ありません。</p>';
+else {
+h += '<ul class="unexclude-list">';
+settings.exclude.labels.forEach(function(l){
+h += '<li><span class="grow">' + esc(l) + '</span><button type="button" data-action="unexclude-label" data-name="' + esc(l) + '">解除</button></li>';
+});
+h += '</ul>';
+}
+h += '</div>';
+app.innerHTML = h;
+
+document.getElementById('authorAdd').addEventListener('click', function(){
+var inp = document.getElementById('authorInput');
+addAuthors([inp.value]); inp.value = '';
+});
+document.getElementById('authorInput').addEventListener('keydown', function(e){
+if(e.key === 'Enter'){ e.preventDefault(); document.getElementById('authorAdd').click();}
+});
+document.getElementById('authorBulkAdd').addEventListener('click', function(){
+var ta = document.getElementById('authorBulk');
+addAuthors(ta.value.split(/\r?\n/)); ta.value = '';
+});
+}
+
+function addAuthors(names){
+var changed = false;
+(names || []).forEach(function(n){
+var t = String(n || '').trim();
+if(!t) return;
+var norm = normalizeAuthorName(t);
+var exists = settings.authors.some(function(a){ return normalizeAuthorName(a) === norm;});
+if(!exists){ settings.authors.push(t); changed = true;}
+});
+if(changed){ saveJSON(LS_SETTINGS, settings); refreshCounts();}
+if(view === 'settings') render();
+}
+
+function refreshCounts(){
+var recN = DATA? buildRecommended(DATA.books, settings).length: 0;
+document.getElementById('recCount').textContent = DATA? '（' + recN + '）': '';
+document.getElementById('wishCount').textContent = '（' + Object.keys(wishlist).length + '）';
+}
+
+function render(){
+var app = document.getElementById('app');
+document.getElementById('formatTabs').style.display = (view === 'shelf')? '': 'none';
+document.querySelectorAll('#mainTabs button').forEach(function(b){
+b.classList.toggle('active', b.dataset.view === view);
+});
+if(!DATA){ app.innerHTML = '<div class="empty">新刊データを読み込んでいます…</div>'; return;}
+if(view === 'shelf') renderShelf(app);
+else if(view === 'rec') renderRec(app);
+else if(view === 'wish') renderWish(app);
+else if(view === 'settings') renderSettings(app);
+refreshCounts();
+}
+
+/* modal */
+function openSynopsis(book){
+document.getElementById('mTitle').textContent = book.title || '';
+document.getElementById('mAuthor').textContent = book.author || '';
+var pub = [book.publisher, book.label].filter(Boolean).join('／');
+document.getElementById('mPub').textContent = pub + (book.releaseDate? '　' + fmtRelease(book.releaseDate): '');
+var body = document.getElementById('mBody');
+if(book.synopsis) body.innerHTML = '<div class="m-syn">' + esc(book.synopsis) + '</div>';
+else body.innerHTML = '<div class="m-none">あらすじはまだ取得できていません。</div>';
+var links = '';
+if(book.hanmotoUrl) links += '<a href="' + esc(book.hanmotoUrl) + '" target="_blank" rel="noopener">版元ドットコムで見る</a>';
+if(book.rakutenUrl) links += '<a href="' + esc(book.rakutenUrl) + '" target="_blank" rel="noopener">楽天ブックスで見る</a>';
+document.getElementById('mLinks').innerHTML = links;
+document.getElementById('modalBg').classList.add('open');
+}
+document.getElementById('mClose').addEventListener('click', function(){
+document.getElementById('modalBg').classList.remove('open');
+});
+document.getElementById('modalBg').addEventListener('click', function(e){
+if(e.target === this) this.classList.remove('open');
+});
+
+/* exclude modal */
+var excludeTargetIsbn = null;
+function openExclude(book){
+excludeTargetIsbn = book.isbn;
+document.getElementById('exTitle').textContent = book.title || '';
+var authorBtn = document.getElementById('exAuthorBtn');
+var pa = primaryAuthorName(book);
+authorBtn.textContent = 'この作家の本（' + (pa || '不明') + '）';
+authorBtn.disabled = !pa;
+var labelBtn = document.getElementById('exLabelBtn');
+if(book.label){
+labelBtn.textContent = 'このレーベル／シリーズの本（' + book.label + '）';
+labelBtn.disabled = false;
+} else {
+labelBtn.textContent = 'このレーベル／シリーズの本（レーベル情報なし）';
+labelBtn.disabled = true;
+}
+document.getElementById('exBg').classList.add('open');
+}
+function closeExclude(){
+excludeTargetIsbn = null;
+document.getElementById('exBg').classList.remove('open');
+}
+function applyExclude(kind){
+var book = excludeTargetIsbn? findBook(excludeTargetIsbn): null;
+if(!book){ closeExclude(); return;}
+if(kind === 'book'){
+settings.exclude.isbns[book.isbn] = book.title || book.isbn;
+} else if(kind === 'author'){
+var pa = primaryAuthorName(book);
+if(pa && settings.exclude.authors.indexOf(pa) === -1) settings.exclude.authors.push(pa);
+} else if(kind === 'label'){
+if(book.label && settings.exclude.labels.indexOf(book.label) === -1) settings.exclude.labels.push(book.label);
+}
+saveJSON(LS_SETTINGS, settings);
+closeExclude();
+render();
+}
+document.getElementById('exBg').addEventListener('click', function(e){
+if(e.target === this){ closeExclude(); return;}
+var b = e.target.closest('[data-choice]');
+if(b && !b.disabled) applyExclude(b.dataset.choice);
+});
+document.getElementById('exCancel').addEventListener('click', closeExclude);
+
+/* events */
+document.getElementById('mainTabs').addEventListener('click', function(e){
+var b = e.target.closest('button[data-view]');
+if(!b) return;
+view = b.dataset.view;
+render();
+window.scrollTo(0, 0);
+});
+document.getElementById('formatTabs').addEventListener('click', function(e){
+var b = e.target.closest('button[data-format]');
+if(!b) return;
+formatFilter = b.dataset.format;
+document.querySelectorAll('#formatTabs button').forEach(function(x){
+x.classList.toggle('active', x === b);
+});
+render();
+});
+document.getElementById('app').addEventListener('click', function(e){
+var del = e.target.closest('[data-action="author-del"]');
+if(del){
+var name = del.dataset.name;
+settings.authors = settings.authors.filter(function(a){ return a!== name;});
+saveJSON(LS_SETTINGS, settings);
+render();
+return;
+}
+var un = e.target.closest('[data-action^="unexclude-"]');
+if(un){
+if(un.dataset.action === 'unexclude-book') delete settings.exclude.isbns[un.dataset.isbn];
+else if(un.dataset.action === 'unexclude-author') settings.exclude.authors = settings.exclude.authors.filter(function(a){ return a!== un.dataset.name;});
+else if(un.dataset.action === 'unexclude-label') settings.exclude.labels = settings.exclude.labels.filter(function(l){ return l!== un.dataset.name;});
+saveJSON(LS_SETTINGS, settings);
+render();
+return;
+}
+var el = e.target.closest('[data-action]');
+if(!el) return;
+var isbn = el.dataset.isbn;
+if(el.dataset.action === 'hide'){
+var hb = findBook(isbn);
+if(hb) openExclude(hb);
+} else if(el.dataset.action === 'wish'){
+var book = findBook(isbn);
+if(!book) return;
+wishlist = toggleWishMap(wishlist, book);
+saveJSON(LS_WISH, wishlist);
+render();
+} else if(el.dataset.action === 'synopsis'){
+var b2 = findBook(isbn);
+if(b2) openSynopsis(b2);
+}
+});
+document.getElementById('app').addEventListener('change', function(e){
+var pb = e.target.closest('[data-action="preset"]');
+if(pb){
+settings.presets[pb.value] = pb.checked;
+saveJSON(LS_SETTINGS, settings);
+refreshCounts();
+return;
+}
+var cb = e.target.closest('[data-action="theme"]');
+if(!cb) return;
+if(cb.checked){ if(settings.themes.indexOf(cb.value) === -1) settings.themes.push(cb.value);}
+else settings.themes = settings.themes.filter(function(k){ return k!== cb.value;});
+saveJSON(LS_SETTINGS, settings);
+refreshCounts();
+});
+
+/* data load */
+fetch('data/books.json', { cache: 'no-store'})
+.then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json();})
+.then(function(json){
+DATA = json;
+if(!DATA.today){
+var now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Tokyo'}));
+DATA.today = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
+}
+var ua = document.getElementById('updatedAt');
+if(DATA.updatedAt){
+var d = new Date(DATA.updatedAt);
+ua.textContent = '最終更新：' + d.toLocaleString('ja-JP', { timeZone:'Asia/Tokyo', year:'numeric', month:'long', day:'numeric', hour:'numeric', minute:'2-digit'});
+} else ua.textContent = '';
+render();
+})
+.catch(function(err){
+document.getElementById('updatedAt').textContent = '';
+document.getElementById('app').innerHTML =
+'<div class="error">新刊データを読み込めませんでした（' + esc(err.message) + '）。通信環境を確認して、ページを再読み込みしてください。</div>';
+});
+
+render();
+})();
+}
+</script>
+</body>
+</html>
