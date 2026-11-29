@@ -61,6 +61,16 @@
   }
   .ftabs button.active{background:var(--green-soft);border-color:var(--green);color:var(--green);font-weight:600;}
 
+  /* side nav (fixed, left edge) */
+  .shelf-wrap{padding-left:72px;}
+  .sidenav{position:fixed;left:6px;top:50%;transform:translateY(-50%);z-index:40;display:flex;flex-direction:column;gap:12px;align-items:center;}
+  .sidenav .nav-group{display:flex;flex-direction:column;gap:4px;align-items:center;}
+  .sidenav .nav-label{writing-mode:vertical-rl;font-size:11px;letter-spacing:.18em;color:var(--muted);margin-bottom:2px;}
+  .sidenav button{writing-mode:vertical-rl;font-size:12.5px;padding:10px 5px;border:1px solid var(--line);background:var(--surface);color:var(--green);border-radius:999px;cursor:pointer;font-family:inherit;box-shadow:var(--shadow);}
+  .sidenav button.off{opacity:.32;pointer-events:none;}
+  .grp-anchor{scroll-margin-top:12px;}
+  /* back to top (always visible) */
+  .to-top{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:50;background:var(--green);color:#fff;border:none;border-radius:999px;padding:11px 16px;font-size:13.5px;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;font-family:inherit;}
   /* sections */
   .section{margin-top:26px;}
   .section-head{
@@ -193,8 +203,10 @@
     <div class="empty">新刊データを読み込んでいます…</div>
   </main>
 
-  <footer>表紙画像：OpenBD／書誌情報：版元ドットコム・楽天ブックス</footer>
+  <footer>書誌情報：版元ドットコム・楽天ブックス</footer>
 </div>
+
+<button type="button" class="to-top" id="toTop">↑ 先頭へ戻る</button>
 
 <div class="modal-bg" id="modalBg">
   <div class="modal" role="dialog" aria-modal="true">
@@ -363,8 +375,8 @@ return fmtDateJP(minIso) + '〜' + fmtDateJP(maxIso);
 function buildShelf(books, today, formatFilter, settings){
 var defs = [
 { key:'today', label:'今日発売'},
-{ key:'past', label:'最近発売された本'},
-{ key:'future', label:'これから発売される本'}
+{ key:'future', label:'これから発売される本'},
+{ key:'past', label:'最近発売された本'}
 ];
 return defs.map(function(def){
 var inSec = (books || []).filter(function(b){
@@ -548,19 +560,42 @@ else window.__loadCover(imgs[i]);
 new MutationObserver(function(){ window.__scanCovers(); }).observe(document.getElementById('app'), {childList: true, subtree: true});
 window.__scanCovers();
 
+var NAV_DEFS = [
+{ key:'today', label:'本日'},
+{ key:'future', label:'これから'},
+{ key:'past', label:'最近'}
+];
 function renderShelf(app){
 var sections = buildShelf(DATA.books, DATA.today, formatFilter, settings);
 if(!sections.length){ app.innerHTML = '<div class="empty">表示できる本がありません。</div>'; return;}
-var h = '';
+var byKey = {};
+sections.forEach(function(sec){ byKey[sec.key] = sec;});
+var h = '<div class="shelf-wrap">';
+h += '<nav class="sidenav" aria-label="棚へのジャンプ">';
+NAV_DEFS.forEach(function(def){
+var sec = byKey[def.key];
+h += '<div class="nav-group"><span class="nav-label">' + esc(def.label) + '</span>';
+GROUP_ORDER.forEach(function(g){
+var has = false;
+if(sec) sec.groups.forEach(function(x){ if(x.key === g.key) has = true;});
+if(has) h += '<button type="button" data-action="navjump" data-target="grp-' + def.key + '-' + g.key + '">' + esc(g.label) + '</button>';
+else h += '<button type="button" class="off" aria-disabled="true">' + esc(g.label) + '</button>';
+});
+h += '</div>';
+});
+h += '</nav>';
 sections.forEach(function(sec){
 h += '<section class="section"><h2 class="section-head">' + esc(sec.label) +
 '<span class="meta">' + esc(sec.count) + '冊' + (sec.range? '　' + esc(sec.range): '') + '</span></h2>';
 sec.groups.forEach(function(g){
+h += '<div class="grp-anchor" id="grp-' + sec.key + '-' + g.key + '">';
 if(sec.showGroupHeads) h += '<h3 class="group-head">' + esc(g.label) + '<span class="cnt">' + esc(g.books.length) + '冊</span></h3>';
 h += '<div class="grid">' + g.books.map(cardHtml).join('') + '</div>';
+h += '</div>';
 });
 h += '</section>';
 });
+h += '</div>';
 app.innerHTML = h;
 }
 
@@ -787,6 +822,9 @@ x.classList.toggle('active', x === b);
 });
 render();
 });
+document.getElementById('toTop').addEventListener('click', function(){
+window.scrollTo({ top: 0, behavior: 'smooth'});
+});
 document.getElementById('app').addEventListener('click', function(e){
 var del = e.target.closest('[data-action="author-del"]');
 if(del){
@@ -817,6 +855,9 @@ if(!book) return;
 wishlist = toggleWishMap(wishlist, book);
 saveJSON(LS_WISH, wishlist);
 render();
+} else if(el.dataset.action === 'navjump'){
+var t = document.getElementById(el.dataset.target);
+if(t) t.scrollIntoView({ behavior:'smooth', block:'start'});
 } else if(el.dataset.action === 'synopsis'){
 var b2 = findBook(isbn);
 if(b2) openSynopsis(b2);
